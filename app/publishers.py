@@ -1,13 +1,16 @@
 import os
 import re
 import requests
+from typing import Optional
+
 
 def _get_env() -> dict:
     """Lê as variáveis de ambiente no momento da chamada (garante que .env já foi carregado)."""
     return {
         "TELEGRAM_BOT_TOKEN": os.getenv("TELEGRAM_BOT_TOKEN", ""),
-        "TELEGRAM_CHAT_ID": os.getenv("TELEGRAM_CHAT_ID", "")
+        "TELEGRAM_CHAT_ID": os.getenv("TELEGRAM_CHAT_ID", ""),
     }
+
 
 def _wa_to_html(text: str) -> str:
     """
@@ -29,13 +32,32 @@ def _wa_to_html(text: str) -> str:
 
     return text
 
-def publish_telegram(texto: str, image_url: str | None = None) -> dict:
+
+def publish_telegram(
+    texto: str,
+    image_url: str | None = None,
+    chat_id: Optional[str] = None,
+) -> dict:
+    """
+    Envia mensagem ou foto para o Telegram.
+
+    - Se chat_id for informado, usa esse ID.
+    - Caso contrário, usa TELEGRAM_CHAT_ID do .env.
+
+    Isso permite direcionar por categoria (cada categoria pode ter um chat_id
+    próprio a partir do banco de dados).
+    """
     env = _get_env()
     token = env["TELEGRAM_BOT_TOKEN"]
-    chat_id = env["TELEGRAM_CHAT_ID"]
+    default_chat_id = env["TELEGRAM_CHAT_ID"]
 
-    if not token or not chat_id:
-        return {"ok": False, "error": "Configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID no .env"}
+    final_chat_id = (chat_id or "").strip() or default_chat_id
+
+    if not token or not final_chat_id:
+        return {
+            "ok": False,
+            "error": "Configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID no .env ou informe chat_id da categoria.",
+        }
 
     base = f"https://api.telegram.org/bot{token}"
 
@@ -47,7 +69,7 @@ def publish_telegram(texto: str, image_url: str | None = None) -> dict:
             r = requests.post(
                 f"{base}/sendPhoto",
                 data={
-                    "chat_id": chat_id,
+                    "chat_id": final_chat_id,
                     "photo": image_url,
                     "caption": texto_html,
                     "parse_mode": "HTML",
@@ -58,7 +80,7 @@ def publish_telegram(texto: str, image_url: str | None = None) -> dict:
             r = requests.post(
                 f"{base}/sendMessage",
                 data={
-                    "chat_id": chat_id,
+                    "chat_id": final_chat_id,
                     "text": texto_html,
                     "parse_mode": "HTML",
                 },
@@ -68,13 +90,16 @@ def publish_telegram(texto: str, image_url: str | None = None) -> dict:
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
+
 def publish_facebook(texto: str, image_url: str | None = None) -> dict:
     # TODO: integrar com Graph API
     return {"ok": False, "info": "Stub Facebook (implementar Graph API)"}
 
+
 def publish_instagram(texto: str, image_url: str | None = None) -> dict:
     # TODO: integrar com IG Content Publishing API
     return {"ok": False, "info": "Stub Instagram (implementar IG Publishing)"}
+
 
 def send_whatsapp(texto: str) -> dict:
     # TODO: integrar com WhatsApp Cloud API (se desejar)

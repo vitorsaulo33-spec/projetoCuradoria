@@ -112,6 +112,10 @@ def pick_urgency_phrase() -> str:
     return random.choice(frases)
 
 
+# CTA fixo para Instagram
+CTA_IG_BIO = "👉 Entre para o nosso grupo VIP no Telegram, o link está na bio."
+
+
 def build_wa_tg_copy(
     title: str,
     price_original: Optional[float],
@@ -206,6 +210,8 @@ usando SEMPRE o título já otimizado e incluindo a informação de loja.
 4. Instagram:
    - Texto mais detalhado, com bullets, emojis e hashtags.
    - Destaque desconto, envio ({envio_txt}) e avaliação ({rating_txt}).
+   - SEMPRE finalize o texto com uma chamada clara dizendo que o link do grupo VIP no Telegram está na bio.
+     Exemplo: "{CTA_IG_BIO}"
 5. Facebook:
    - Texto intermediário, focado em benefícios e call-to-action.
 6. html_card:
@@ -277,6 +283,10 @@ def _mock_ig_fb_html(dto: dict, title_enh: str, wa_tg: str, source: str) -> dict
         f"{store_line}\n\n"
         f"#oferta #promo #desconto"
     )
+
+    # Garante CTA de link na bio no Instagram
+    if CTA_IG_BIO not in insta:
+        insta = insta.rstrip() + "\n\n" + CTA_IG_BIO
 
     face = (
         f"{title_enh}\n\n"
@@ -365,6 +375,12 @@ def curar_com_gemini(dto: dict) -> dict:
         )
         json_text = resp.choices[0].message.content
         out = json.loads(json_text)
+
+        insta = out.get("instagram", "") or ""
+        # Garante CTA no Instagram, independente do que a IA retornar
+        if CTA_IG_BIO not in insta:
+            insta = insta.rstrip() + "\n\n" + CTA_IG_BIO
+        out["instagram"] = insta
 
         return {
             "wa_tg": wa_tg,

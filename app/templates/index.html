@@ -9,7 +9,7 @@
 <body class="bg-gray-50">
   <div class="max-w-6xl mx-auto p-6">
     <h1 class="text-3xl font-bold text-gray-800">Curadoria de Ofertas (Manual)</h1>
-    <p class="text-gray-600 mb-6">Gere a copy no padrão, valide e publique.</p>
+    <p class="text-gray-600 mb-6">Gere a copy no padrão, valide, agende e publique.</p>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Formulário -->
@@ -79,6 +79,18 @@
             </div>
           </div>
 
+          <div>
+            <label class="block text-sm font-medium">Categoria</label>
+            <select name="category_id" class="w-full p-3 border rounded-lg">
+              <option value="">Sem categoria</option>
+              {% if categories %}
+                {% for cat in categories %}
+                  <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+              {% endif %}
+            </select>
+          </div>
+
           <div class="flex items-center gap-2">
             <input id="isFull" name="isFull" type="checkbox" class="h-4 w-4">
             <label for="isFull" class="text-sm font-medium">Envio Full (entrega rápida / Full)</label>
@@ -98,6 +110,121 @@
           <p>As cópias aparecerão aqui após clicar em <b>GERAR CÓPIAS</b>.</p>
         </div>
       </div>
+    </div>
+
+    <!-- Lista de ofertas + agendamento -->
+    <div class="mt-10 bg-white rounded-xl shadow p-5">
+      <h2 class="text-xl font-semibold mb-4">Ofertas cadastradas (últimas 50)</h2>
+
+      {% if offers %}
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left">ID</th>
+                <th class="px-3 py-2 text-left">Título</th>
+                <th class="px-3 py-2 text-left">Categoria</th>
+                <th class="px-3 py-2 text-left">Agendado para</th>
+                <th class="px-3 py-2 text-left">Enviado em</th>
+                <th class="px-3 py-2 text-left">Agendar</th>
+                <th class="px-3 py-2 text-left">Editar categoria</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for o in offers %}
+                <tr class="border-b hover:bg-gray-50">
+                  <td class="px-3 py-2 align-top">{{ o.id }}</td>
+                  <td class="px-3 py-2 align-top text-sm">
+                    <div class="font-semibold">{{ o.title }}</div>
+                    <div class="text-xs text-gray-500 truncate max-w-xs">
+                      {{ o.permalink }}
+                    </div>
+                  </td>
+                  <td class="px-3 py-2 align-top text-sm">
+                    {{ o.category.name if o.category else "-" }}
+                  </td>
+                  <td class="px-3 py-2 align-top text-sm" id="sched-{{ o.id }}">
+                    {% if o.scheduled_time %}
+                      {{ o.scheduled_time.strftime("%d/%m %H:%M") }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td class="px-3 py-2 align-top text-sm">
+                    {% if o.sent_at %}
+                      {{ o.sent_at.strftime("%d/%m %H:%M") }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td class="px-3 py-2 align-top text-xs">
+                    <div class="flex flex-wrap gap-1">
+                      <button type="button"
+                              class="px-2 py-1 bg-gray-200 rounded"
+                              onclick="scheduleOffer({{ o.id }}, '09:00')">
+                        09h
+                      </button>
+                      <button type="button"
+                              class="px-2 py-1 bg-gray-200 rounded"
+                              onclick="scheduleOffer({{ o.id }}, '12:00')">
+                        12h
+                      </button>
+                      <button type="button"
+                              class="px-2 py-1 bg-gray-200 rounded"
+                              onclick="scheduleOffer({{ o.id }}, '15:00')">
+                        15h
+                      </button>
+                      <button type="button"
+                              class="px-2 py-1 bg-gray-200 rounded"
+                              onclick="scheduleOffer({{ o.id }}, '18:00')">
+                        18h
+                      </button>
+                      <button type="button"
+                              class="px-2 py-1 bg-gray-200 rounded"
+                              onclick="scheduleOffer({{ o.id }}, '20:00')">
+                        20h
+                      </button>
+                      <button type="button"
+                              class="px-2 py-1 bg-gray-200 rounded"
+                              onclick="scheduleOffer({{ o.id }}, '23:00')">
+                        23h
+                      </button>
+                      <button type="button"
+                              class="px-2 py-1 bg-blue-100 text-blue-800 rounded"
+                              onclick="scheduleOfferManual({{ o.id }})">
+                        Manual
+                      </button>
+                    </div>
+                  </td>
+                  <td class="px-3 py-2 align-top text-xs">
+                    <form method="post" action="/ofertas/{{ o.id }}/categoria" class="flex items-center gap-1">
+                      <input type="hidden" name="offer_id" value="{{ o.id }}">
+                      <select name="category_id" class="border rounded px-1 py-1 text-xs">
+                        <option value="">Sem categoria</option>
+                        {% if categories %}
+                          {% for cat in categories %}
+                            <option value="{{ cat.id }}"
+                              {% if o.category_id == cat.id %}selected{% endif %}>
+                              {{ cat.name }}
+                            </option>
+                          {% endfor %}
+                        {% endif %}
+                      </select>
+                      <button class="text-xs text-blue-600 underline">
+                        Salvar
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-sm text-gray-500">
+          Ainda não há ofertas cadastradas.
+        </p>
+      {% endif %}
     </div>
   </div>
 
@@ -267,7 +394,8 @@
       sellerNote: form.sellerNote.value.trim() || null,
       ratingStars: form.ratingStars.value ? parseInt(form.ratingStars.value) : null,
       isFull: form.isFull.checked,
-      platform: form.platform.value || null
+      platform: form.platform.value || null,
+      category_id: form.category_id.value ? parseInt(form.category_id.value) : null
     };
     try {
       const resp = await postJSON("/api/curar", body);
@@ -281,6 +409,37 @@
       setStatus(`❌ Erro: ${e.message}`, false);
     }
   };
+
+  // ===================== Agendamento por item =====================
+
+  async function scheduleOffer(offerId, hour) {
+    try {
+      const r = await fetch(`/api/ofertas/${offerId}/agendar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hour })
+      });
+      if (!r.ok) {
+        const txt = await r.text();
+        setStatus(`Erro ao agendar oferta ${offerId}: ${txt}`, false);
+        return;
+      }
+      const data = await r.json();
+      const cell = document.querySelector(`#sched-${offerId}`);
+      if (cell && data.scheduled_time_human) {
+        cell.textContent = data.scheduled_time_human;
+      }
+      setStatus(`⏰ Oferta ${offerId} agendada para ${data.scheduled_time_human}`, true);
+    } catch (e) {
+      setStatus(`Erro ao agendar oferta ${offerId}: ${e}`, false);
+    }
+  }
+
+  function scheduleOfferManual(offerId) {
+    const hour = prompt("Informe o horário (HH:MM), ex.: 09:00", "09:00");
+    if (!hour) return;
+    scheduleOffer(offerId, hour);
+  }
   </script>
 </body>
 </html>

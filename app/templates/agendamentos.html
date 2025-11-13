@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Agendamentos de Ofertas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+  <div class="max-w-7xl mx-auto p-6">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-800">Agendamentos</h1>
+        <p class="text-gray-600">Visualize e gerencie as ofertas agendadas.</p>
+      </div>
+      <a href="/" class="text-sm text-blue-600 underline">← Voltar para o painel</a>
+    </div>
+
+    <!-- Filtro por data -->
+    <div class="bg-white rounded-xl shadow p-4 mb-6">
+      <form method="get" action="/agendamentos" class="flex flex-wrap items-end gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Data inicial</label>
+          <input type="date"
+                 name="start"
+                 value="{{ start_date }}"
+                 class="border rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Data final</label>
+          <input type="date"
+                 name="end"
+                 value="{{ end_date }}"
+                 class="border rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <button class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">
+            Filtrar
+          </button>
+        </div>
+        <div class="text-xs text-gray-500">
+          Se não informar datas, o sistema traz os agendamentos do dia atual.
+        </div>
+      </form>
+    </div>
+
+    <!-- Lista de agendamentos -->
+    <div class="bg-white rounded-xl shadow p-4">
+      <h2 class="text-xl font-semibold mb-4">Ofertas agendadas</h2>
+
+      {% if offers %}
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-xs md:text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left">ID</th>
+                <th class="px-3 py-2 text-left">Título</th>
+                <th class="px-3 py-2 text-left">Agendado para</th>
+                <th class="px-3 py-2 text-left">Status</th>
+                <th class="px-3 py-2 text-left">Imagem</th>
+                <th class="px-3 py-2 text-left">Telegram</th>
+                <th class="px-3 py-2 text-left">WhatsApp</th>
+                <th class="px-3 py-2 text-left">Instagram</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for o in offers %}
+                <tr class="border-b hover:bg-gray-50 align-top">
+                  <td class="px-3 py-2">{{ o.id }}</td>
+                  <td class="px-3 py-2 max-w-xs">
+                    <div class="font-semibold truncate" title="{{ o.title }}">{{ o.title }}</div>
+                    <div class="text-[11px] text-gray-500 truncate" title="{{ o.permalink }}">
+                      {{ o.permalink }}
+                    </div>
+                  </td>
+                  <td class="px-3 py-2">
+                    {% if o.scheduled_time %}
+                      {{ o.scheduled_time.strftime("%d/%m/%Y %H:%M") }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td class="px-3 py-2">
+                    {% if o.sent_at %}
+                      <span class="inline-flex items-center px-2 py-1 rounded-full bg-green-100 text-green-800 text-[11px]">
+                        Enviado ({{ o.sent_at.strftime("%d/%m %H:%M") }})
+                      </span>
+                    {% else %}
+                      <span class="inline-flex items-center px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 text-[11px]">
+                        Pendente
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td class="px-3 py-2">
+                    {% if o.thumbnail %}
+                      <a href="{{ o.thumbnail }}"
+                         target="_blank"
+                         download
+                         class="inline-flex items-center px-2 py-1 rounded bg-gray-200 text-gray-800 text-xs hover:bg-gray-300">
+                        📥 Baixar imagem
+                      </a>
+                    {% else %}
+                      <span class="text-gray-400 text-xs">Sem imagem</span>
+                    {% endif %}
+                  </td>
+
+                  <!-- Telegram -->
+                  <td class="px-3 py-2">
+                    <div class="flex flex-col gap-1">
+                      <textarea id="tg-{{ o.id }}"
+                                class="border rounded p-1 text-[11px] w-52 h-24">{{ o.copy_telegram or "" }}</textarea>
+                      <button type="button"
+                              onclick="copyFromId('tg-{{ o.id }}')"
+                              class="text-[11px] text-blue-600 underline">
+                        Copiar
+                      </button>
+                    </div>
+                  </td>
+
+                  <!-- WhatsApp (reutiliza copy_telegram) -->
+                  <td class="px-3 py-2">
+                    <div class="flex flex-col gap-1">
+                      <textarea id="wa-{{ o.id }}"
+                                class="border rounded p-1 text-[11px] w-52 h-24">{{ o.copy_telegram or "" }}</textarea>
+                      <button type="button"
+                              onclick="copyFromId('wa-{{ o.id }}')"
+                              class="text-[11px] text-blue-600 underline">
+                        Copiar
+                      </button>
+                    </div>
+                  </td>
+
+                  <!-- Instagram -->
+                  <td class="px-3 py-2">
+                    <div class="flex flex-col gap-1">
+                      <textarea id="ig-{{ o.id }}"
+                                class="border rounded p-1 text-[11px] w-52 h-24">{{ o.copy_instagram or "" }}</textarea>
+                      <button type="button"
+                              onclick="copyFromId('ig-{{ o.id }}')"
+                              class="text-[11px] text-blue-600 underline">
+                        Copiar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-sm text-gray-500">
+          Nenhuma oferta agendada para o período selecionado.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+  async function copyFromId(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const text = el.value || el.innerText || "";
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("Texto copiado para a área de transferência.");
+    } catch (e) {
+      alert("Não foi possível copiar o texto: " + e);
+    }
+  }
+  </script>
+</body>
+</html>

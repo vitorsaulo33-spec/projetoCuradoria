@@ -1,0 +1,12 @@
+# Arquivos sensíveis
+.env
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+
+# Banco local
+*.db
+
+# VSCode
+.vscode/
