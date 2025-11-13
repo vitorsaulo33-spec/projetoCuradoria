@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Curadoria de Ofertas — Painel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+  <div class="max-w-6xl mx-auto p-6">
+    <h1 class="text-3xl font-bold text-gray-800">Curadoria de Ofertas (Manual)</h1>
+    <p class="text-gray-600 mb-6">Gere a copy no padrão, valide e publique.</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Formulário -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h2 class="text-xl font-semibold mb-4">Dados da Oferta</h2>
+        <form id="offerForm" class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium">Título</label>
+            <input name="title" class="w-full p-3 border rounded-lg" required placeholder="Ex: Tênis Masculino Mizuno Atlantis 2">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium">Preço atual (R$)</label>
+              <input name="priceCurrent" type="number" step="0.01" required class="w-full p-3 border rounded-lg" placeholder="169.99">
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Preço original (R$) — opcional</label>
+              <input name="priceOriginal" type="number" step="0.01" class="w-full p-3 border rounded-lg" placeholder="349.99">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium">Permalink (URL da oferta)</label>
+            <input name="permalink" type="url" class="w-full p-3 border rounded-lg" required placeholder="https://mercadolivre.com/...">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium">Thumbnail (URL da imagem) — opcional</label>
+            <input name="thumbnail" type="url" class="w-full p-3 border rounded-lg" placeholder="https://...jpg">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium">Cupom — opcional</label>
+              <input name="coupon" class="w-full p-3 border rounded-lg" placeholder="CUPOMDAHORA">
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Nota do vendedor / Loja</label>
+              <input name="sellerNote" class="w-full p-3 border rounded-lg" placeholder="LOJA OFICIAL BRITANIA">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium">Avaliação (estrelas)</label>
+              <select name="ratingStars" class="w-full p-3 border rounded-lg">
+                <option value="">Sem avaliação</option>
+                <option value="1">⭐ (1)</option>
+                <option value="2">⭐⭐ (2)</option>
+                <option value="3">⭐⭐⭐ (3)</option>
+                <option value="4">⭐⭐⭐⭐ (4)</option>
+                <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium">Plataforma</label>
+              <select name="platform" class="w-full p-3 border rounded-lg">
+                <option value="">Selecione</option>
+                <option value="Mercado Livre">Mercado Livre</option>
+                <option value="Amazon">Amazon</option>
+                <option value="Magalu">Magalu</option>
+                <option value="Netshoes">Netshoes</option>
+                <option value="Centauro">Centauro</option>
+                <option value="Nike">Nike</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="isFull" name="isFull" type="checkbox" class="h-4 w-4">
+            <label for="isFull" class="text-sm font-medium">Envio Full (entrega rápida / Full)</label>
+          </div>
+
+          <button id="btnGerar" class="w-full bg-yellow-300 hover:bg-yellow-400 text-black font-bold py-3 rounded-lg">
+            GERAR CÓPIAS ✨
+          </button>
+          <div id="status" class="text-sm mt-2"></div>
+        </form>
+      </div>
+
+      <!-- Painel -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h2 class="text-xl font-semibold mb-4">Pré-Validação & Publicação</h2>
+        <div id="panel" class="space-y-4 text-sm text-gray-700">
+          <p>As cópias aparecerão aqui após clicar em <b>GERAR CÓPIAS</b>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  const $ = (s, r=document) => r.querySelector(s);
+  const panel = $("#panel");
+  const statusBox = $("#status");
+
+  function setStatus(msg, ok=true) {
+    statusBox.textContent = msg;
+    statusBox.className = "text-sm mt-2 " + (ok ? "text-green-700" : "text-red-700");
+  }
+
+  async function postJSON(url, body) {
+    const r = await fetch(url, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) {
+      let detail = "";
+      try {
+        const data = await r.json();
+        detail = data.detail || data.error || JSON.stringify(data);
+      } catch {
+        detail = await r.text();
+      }
+      throw new Error(`${r.status} ${r.statusText} – ${detail}`);
+    }
+    return r.json();
+  }
+
+  function waDeepLink(numeroDDI, texto) {
+    const n = (numeroDDI || "").replace(/\D/g, "");
+    const url = `https://wa.me/${n}?text=${encodeURIComponent(texto)}`;
+    window.open(url, "_blank");
+  }
+
+  function renderPanel(resp) {
+    const { id, source, titleEnhanced, wa_tg, instagram, facebook, html_card, calc } = resp;
+
+    panel.innerHTML = `
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2 py-1 rounded ${
+          source==='openai'
+            ? 'bg-blue-100 text-blue-800'
+            : (source==='gemini'
+                ? 'bg-blue-100 text-blue-800'
+                : 'bg-gray-100 text-gray-800')
+        }">
+          ${
+            source==='openai'
+              ? '🧠 Origem: IA (OpenAI)'
+              : (source==='gemini'
+                  ? '🧠 Origem: IA (Gemini)'
+                  : '🧪 Origem: Mock')
+          }
+        </span>
+      </div>
+
+      <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+        <b>Título otimizado:</b> ${titleEnhanced}<br>
+        ${calc.platform ? `<b>Plataforma:</b> ${calc.platform}<br>` : ""}
+        <b>Preço atual:</b> R$ ${calc.priceCurrent.toFixed(2)} ${
+          calc.priceOriginal ? `(de R$ ${calc.priceOriginal.toFixed(2)})` : ""
+        } — <b>${calc.discountPercentage}% OFF</b><br>
+        <b>Link:</b> <a class="text-blue-600 underline" href="${calc.affiliateUrl}" target="_blank">Abrir</a><br>
+        ${calc.ratingStars ? `<b>Avaliação:</b> ${"⭐".repeat(parseInt(calc.ratingStars))}<br>` : ""}
+        ${calc.isFull ? `<b>Envio:</b> 🚚 Full (entrega rápida e segura)<br>` : ""}
+        ${calc.sellerNote ? `<b>Loja / vendedor:</b> ${calc.sellerNote}<br>` : ""}
+        ${calc.thumbnail ? `
+          <div class="mt-2 flex items-center gap-3">
+            <img src="${calc.thumbnail}" class="rounded max-h-40 border">
+            <a class="px-3 py-2 rounded bg-gray-800 text-white" href="${calc.thumbnail}" download target="_blank">
+              Baixar imagem
+            </a>
+          </div>` : ""}
+      </div>
+
+      <!-- WhatsApp/Telegram -->
+      <div class="border rounded-lg p-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold">WhatsApp / Telegram</h3>
+          <div class="flex gap-2">
+            <button class="text-xs underline" id="copy-wa">Copiar</button>
+            <button class="text-xs underline" id="open-wa">Abrir no WhatsApp</button>
+          </div>
+        </div>
+        <textarea id="ta-wa" class="w-full p-2 border rounded mt-2 h-44">${wa_tg || ""}</textarea>
+        <div class="mt-2">
+          <form id="form-tg" method="POST" action="/api/publicar/telegram" target="_blank">
+            <input type="hidden" name="id" value="${id}">
+            <input type="hidden" name="texto" id="tg-texto">
+            ${calc.thumbnail ? `<input type="hidden" name="image_url" value="${calc.thumbnail}">` : ""}
+            <button class="px-3 py-2 rounded-lg bg-[#229ED9] text-white">Postar no Telegram</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3">
+        <div class="border rounded-lg p-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-semibold">Instagram</h3>
+            <button class="text-xs underline" id="copy-ig">Copiar</button>
+          </div>
+          <textarea id="ta-ig" class="w-full p-2 border rounded mt-2 h-32">${instagram || ""}</textarea>
+          <form class="mt-2" method="POST" action="/api/publicar/instagram" target="_blank">
+            <input type="hidden" name="id" value="${id}">
+            <input type="hidden" name="texto" id="ig-texto">
+            ${calc.thumbnail ? `<input type="hidden" name="image_url" value="${calc.thumbnail}">` : ""}
+            <button class="px-3 py-2 rounded-lg bg-pink-600 text-white">Postar no Instagram (stub)</button>
+          </form>
+        </div>
+
+        <div class="border rounded-lg p-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-semibold">Facebook</h3>
+            <button class="text-xs underline" id="copy-fb">Copiar</button>
+          </div>
+          <textarea id="ta-fb" class="w-full p-2 border rounded mt-2 h-32">${facebook || ""}</textarea>
+          <form class="mt-2" method="POST" action="/api/publicar/facebook" target="_blank">
+            <input type="hidden" name="id" value="${id}">
+            <input type="hidden" name="texto" id="fb-texto">
+            ${calc.thumbnail ? `<input type="hidden" name="image_url" value="${calc.thumbnail}">` : ""}
+            <button class="px-3 py-2 rounded-lg bg-blue-600 text-white">Postar no Facebook (stub)</button>
+          </form>
+        </div>
+
+        <div class="border rounded-lg p-3">
+          <h3 class="font-semibold">Card HTML</h3>
+          <div class="bg-white border rounded p-3 mt-2" id="card-html">${html_card || "<em>Sem HTML</em>"}</div>
+          <button id="copy-html" class="text-xs underline mt-2">Copiar HTML</button>
+        </div>
+      </div>
+    `;
+
+    $("#copy-wa").onclick   = async () => { await navigator.clipboard.writeText($("#ta-wa").value); setStatus("Copy WA/TG copiada!"); };
+    $("#copy-ig").onclick   = async () => { await navigator.clipboard.writeText($("#ta-ig").value); setStatus("Copy IG copiada!"); };
+    $("#copy-fb").onclick   = async () => { await navigator.clipboard.writeText($("#ta-fb").value); setStatus("Copy FB copiada!"); };
+    $("#copy-html").onclick = async () => { await navigator.clipboard.writeText($("#card-html").innerText); setStatus("HTML copiado!"); };
+
+    $("#open-wa").onclick = () => {
+      const numero = prompt("Digite o número com DDI (ex.: 55XXXXXXXXXXX):", "");
+      if (!numero) return;
+      waDeepLink(numero, $("#ta-wa").value);
+    };
+
+    $("#tg-texto").value = $("#ta-wa").value;
+    $("#ta-wa").addEventListener("input", () => { $("#tg-texto").value = $("#ta-wa").value; });
+    $("#ig-texto").value = $("#ta-ig").value;
+    $("#ta-ig").addEventListener("input", () => { $("#ig-texto").value = $("#ta-ig").value; });
+    $("#fb-texto").value = $("#ta-fb").value;
+    $("#ta-fb").addEventListener("input", () => { $("#fb-texto").value = $("#ta-fb").value; });
+  }
+
+  $("#offerForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    setStatus("Gerando cópias...", true);
+    const form = ev.target;
+    const body = {
+      title: form.title.value.trim(),
+      priceCurrent: parseFloat(form.priceCurrent.value),
+      priceOriginal: form.priceOriginal.value ? parseFloat(form.priceOriginal.value) : null,
+      permalink: form.permalink.value.trim(),
+      thumbnail: form.thumbnail.value.trim() || null,
+      coupon: form.coupon.value.trim() || null,
+      sellerNote: form.sellerNote.value.trim() || null,
+      ratingStars: form.ratingStars.value ? parseInt(form.ratingStars.value) : null,
+      isFull: form.isFull.checked,
+      platform: form.platform.value || null
+    };
+    try {
+      const resp = await postJSON("/api/curar", body);
+      renderPanel(resp);
+      setStatus(`✅ Cópias geradas! Origem: ${
+        resp.source === 'openai'
+          ? 'IA (OpenAI)'
+          : (resp.source === 'gemini' ? 'IA (Gemini)' : 'Mock')
+      }. Revise e publique.`);
+    } catch (e) {
+      setStatus(`❌ Erro: ${e.message}`, false);
+    }
+  };
+  </script>
+</body>
+</html>
